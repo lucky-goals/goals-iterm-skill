@@ -1,6 +1,6 @@
 # goals-iterm-skill
 
-Skill 版本: [v0.3.8](https://github.com/lucky-goals/goals-iterm-skill/releases/tag/v0.3.8)
+Skill 版本: [v0.3.9](https://github.com/lucky-goals/goals-iterm-skill/releases/tag/v0.3.9)
 
 [项目官网](https://lucky-goals.github.io/goals-iterm-skill/zh/)
 [English](README.md) | [简体中文](README.zh-CN.md) | [繁體中文](README.zh-TW.md) | [日本語](README.ja.md)
@@ -17,10 +17,10 @@ Skill 版本: [v0.3.8](https://github.com/lucky-goals/goals-iterm-skill/releases
 
 1. 在运行终端的 Mac 上安装并打开 iTerm2，在 **Settings → General → Magic → Python API** 中启用 API，并在出现授权弹窗时批准连接。
 2. 将 goals-iterm-mcp 配置为协调客户端的本地 stdio 服务。客户端需要能访问该 Mac；纯云端聊天无法直接操作本机 iTerm2。
-3. 在 iTerm2 中安装并完成 Claude Code、Codex、Cursor Agent、Kiro CLI、DSH（`dsh` / `dsh-tui`）或其他目标 CLI 的认证，确认新标签页中也能正常启动（使用 `dsh headless` 时注意确认 `DEEPSEEK_API_KEY` 或有效配置，因为默认配置禁用了交互式凭据插件）。不要把凭据写进提示词。
+3. 在 iTerm2 中安装并完成 Claude Code、Codex、Cursor Agent、Kiro CLI、Antigravity CLI（`agy`）、DSH（`dsh` / `dsh-tui`）或其他目标 CLI 的认证，确认新标签页中也能正常启动（使用 `dsh headless` 时注意确认 `DEEPSEEK_API_KEY` 或有效配置，因为默认配置禁用了交互式凭据插件）。不要把凭据写进提示词。
 4. 验证 MCP 工具发现及只读的 `list_sessions` 调用，再安装本 skill。执行任务需要写入工具；`--read-only` 服务只能观察。
 
-完整步骤和版本更新见 [MCP 安装指南](https://github.com/lucky-goals/goals-iterm-mcp/blob/main/README.zh-CN.md)。以下示例固定使用其文档中的 `0.2.5`，不表示后续版本不兼容。
+完整步骤和版本更新见 [MCP 安装指南](https://github.com/lucky-goals/goals-iterm-mcp/blob/main/README.zh-CN.md)。以下示例固定使用其文档中的 `0.2.6`，不表示后续版本不兼容。
 
 ```text
 请在本机 Mac 上为 [目标客户端] 安装 goals-iterm-mcp。
@@ -29,11 +29,11 @@ Skill 版本: [v0.3.8](https://github.com/lucky-goals/goals-iterm-skill/releases
 1. 阅读项目安装指南，检查 macOS、iTerm2 和 uv/uvx。
    如果缺少 uv，按照 uv 官方说明安装。
 2. 使用 Python 3.12 验证包可运行：
-   uvx --python 3.12 goals-iterm-mcp@0.2.5 --help
+   uvx --python 3.12 goals-iterm-mcp@0.2.6 --help
 3. 备份客户端现有 MCP 配置，添加或更新一个名为 iterm 的本地 stdio 服务，
    保留无关设置并避免重复配置：
    command：本机 uvx 的绝对路径
-   args：["--python", "3.12", "goals-iterm-mcp@0.2.5", "serve"]
+   args：["--python", "3.12", "goals-iterm-mcp@0.2.6", "serve"]
    使用目标客户端支持的配置格式和位置。
 4. 如有需要，指导我开启 iTerm2 Python API 并批准授权弹窗。
    按支持的方式重新加载 MCP；需要手动重启时说明具体步骤。
@@ -107,11 +107,11 @@ Skill 版本: [v0.3.8](https://github.com/lucky-goals/goals-iterm-skill/releases
 
 ## 前置条件与手动安装
 
-本仓库根目录就是一个 skill 包。通过宿主客户端支持的 skill 安装机制，将整个目录安装为 `goals-iterm-skill`，保留 `SKILL.md`、`references/`、`agents/` 和 `scripts/`，确保相对引用有效；`scripts/` 包含会话注册表使用的标准库辅助脚本。安装位置和重新加载步骤以目标客户端文档及现有配置为准。
+本仓库根目录就是一个 skill 包。通过宿主客户端支持的 skill 安装机制，将整个目录安装为 `goals-iterm-skill`，保留 `SKILL.md`、`references/`、`agents/` 和 `scripts/`，确保相对引用有效；`scripts/` 包含会话注册表使用的标准库辅助脚本。安装位置和重新加载步骤以目标客户端文档及现有配置为准（Antigravity 客户端可将 skill 放到 `~/.gemini/config/skills/goals-iterm-skill/` 或 `~/.agents/skills/goals-iterm-skill/`，并在 `~/.gemini/config/mcp_config.json` 或通过 `agy mcp add` 配置 `goals-iterm-mcp`）。
 
 本 skill 不会安装 MCP 或提供独立后台服务。使用前需在宿主中连接 goals-iterm-mcp，启用 iTerm2 Python API，并在目标终端准备好 CLI 及认证。所需工具至少覆盖会话枚举、屏幕/历史读取、文本/按键发送；新建终端还需对应创建工具。
 
-默认在当前执行中内联轮询监控。使用真实且可中断的宿主 sleep：派发后 10–15 秒，后续每次检查间隔 30–60 秒，每段不超过 60 秒。一个多会话循环检查所有已到期或可运行的会话，然后只等待最近的下一次检查。默认不要启动后台 monitor。只有用户明确要求且已核实存在真实宿主调度/唤醒句柄，才能在本次执行结束后继续监控；否则应说明限制。
+默认在当前执行中内联轮询监控。使用真实且可中断的宿主 sleep（若宿主如 Antigravity 禁止 shell `sleep` 并提供原生一次性唤醒定时器如 `schedule`，则改用原生定时器并同步记录/清理 `schedule_handle`）：派发后 10–15 秒，后续每次检查间隔 30–60 秒，每段不超过 60 秒。一个多会话循环检查所有已到期或可运行的会话，然后只等待最近的下一次检查。默认不要启动后台 monitor。只有用户明确要求且已核实存在真实宿主调度/唤醒句柄，才能在本次执行结束后继续监控；否则应说明限制。
 
 ### 短指令＋决策文件
 
@@ -178,7 +178,7 @@ Skill 版本: [v0.3.8](https://github.com/lucky-goals/goals-iterm-skill/releases
 通过 iTerm MCP 持续指挥终端中的 Coding CLI，直到以下任务通过验收。
 
 项目目录：[绝对路径]
-执行 CLI：[Claude Code / Codex CLI / Cursor Agent / Kiro CLI / dsh-tui / dsh]
+执行 CLI：[Claude Code / Codex CLI / Cursor Agent / Kiro CLI / Antigravity CLI (agy) / dsh-tui / dsh]
 目标会话：[已有会话昵称或 ID；没有则创建专用会话]
 
 任务目标：
@@ -230,7 +230,7 @@ Skill 版本: [v0.3.8](https://github.com/lucky-goals/goals-iterm-skill/releases
 
 ## 维护与验证
 
-入口是 [SKILL.md](SKILL.md)，执行边界见 [orchestrator.md](references/orchestrator.md)，工具语义见 [iterm-tools.md](references/iterm-tools.md)，各 CLI 启动、模型/思考强度/`bypass` 参数映射、续接与退出手册见 [coding-clis.md](references/coding-clis.md)（涵盖 `Claude Code`、`Codex`、`Cursor Agent`、`Kiro CLI` 与 `dsh` / `dsh-tui`），监控、恢复及行为验收场景见 [monitoring.md](references/monitoring.md)，清理恢复细节见 [closing-and-recovery.md](references/closing-and-recovery.md)。技能指导文件统一使用英文，多语言 README 继续保留。工具约定依据 cc-iterm-mcp 的 `src/goals_iterm_mcp/direct.py`；运行时以实际安装版本 schema 为准。
+入口是 [SKILL.md](SKILL.md)，执行边界见 [orchestrator.md](references/orchestrator.md)，工具语义见 [iterm-tools.md](references/iterm-tools.md)，各 CLI 启动、模型/思考强度/`bypass` 参数映射、续接与退出手册见 [coding-clis.md](references/coding-clis.md)（涵盖 `Claude Code`、`Codex`、`Cursor Agent`、`Kiro CLI`、`Antigravity CLI (agy)` 与 `dsh` / `dsh-tui`），监控、恢复及行为验收场景见 [monitoring.md](references/monitoring.md)，清理恢复细节见 [closing-and-recovery.md](references/closing-and-recovery.md)。技能指导文件统一使用英文，多语言 README 继续保留。工具约定依据 cc-iterm-mcp 的 `src/goals_iterm_mcp/direct.py`；运行时以实际安装版本 schema 为准。
 
 更改后校验 skill frontmatter 与相对引用，并推演监控协议末尾的场景。真实 CLI 验证应使用专用测试会话，确认任务派发、决策、恢复及监控清理；静态校验不代表后台调度或真实 CLI 集成已通过。
 

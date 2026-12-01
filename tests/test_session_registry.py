@@ -854,6 +854,65 @@ else:
         self.assertEqual(tui["cli"], "dsh-tui")
         self.assertEqual(tui["chat_uuid"], plain_uuid)
 
+    def test_agy_session_identity_resume_and_native_timer_lifecycle(self) -> None:
+        conv_uuid = "ee486d10-a441-4912-b8c2-0f5ec36db271"
+        created = self.register(
+            session_id="S-AGY",
+            nickname="amber",
+            cli="agy",
+            chat_uuid=conv_uuid,
+            identity_source="process_open_file",
+            recovery_status="ready",
+            monitor_mode="inline",
+            monitor_status="running",
+            schedule_handle="agy-timer-01",
+            evidence={
+                "cwd": "/tmp/agy-project",
+                "resume": {
+                    "executable": "agy",
+                    "argv": ["--conversation", conv_uuid],
+                },
+            },
+        )
+        self.assertEqual(created["cli"], "agy")
+        self.assertEqual(created["chat_uuid"], conv_uuid)
+        self.assertEqual(created["monitor_mode"], "inline")
+
+        active_report = registry.report_records(path=self.state, task_id="T1")
+        self.assertEqual(active_report["counts"]["schedule"]["scheduled"], 1)
+        self.assertEqual(active_report["rows"][0]["schedule_status"], "scheduled")
+
+        # Settling while a native host timer handle is still attached must fail settlement.
+        still_scheduled = registry.update_record(
+            "S-AGY",
+            "C1",
+            created["generation"],
+            created["revision"],
+            {
+                "execution_status": "completed",
+                "coordinator_phase": "settled",
+                "monitor_status": "stopped",
+                "cleanup_status": "closed",
+            },
+            path=self.state,
+        )
+        blocked_report = registry.report_records(path=self.state, task_id="T1")
+        self.assertFalse(blocked_report["settled"])
+        self.assertIn("scheduled_while_settled", blocked_report["rows"][0]["outstanding_reasons"])
+
+        # Clearing schedule_handle after canceling/completing the native timer settles cleanly.
+        registry.update_record(
+            "S-AGY",
+            "C1",
+            still_scheduled["generation"],
+            still_scheduled["revision"],
+            {"schedule_handle": None},
+            path=self.state,
+        )
+        settled_report = registry.report_records(path=self.state, task_id="T1")
+        self.assertTrue(settled_report["settled"])
+        self.assertEqual(settled_report["counts"]["schedule"]["scheduled"], 0)
+
 
 if __name__ == "__main__":  # pragma: no cover
     unittest.main()

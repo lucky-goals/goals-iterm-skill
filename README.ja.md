@@ -1,6 +1,6 @@
 # goals-iterm-skill
 
-Skill バージョン: [v0.3.8](https://github.com/lucky-goals/goals-iterm-skill/releases/tag/v0.3.8)
+Skill バージョン: [v0.3.9](https://github.com/lucky-goals/goals-iterm-skill/releases/tag/v0.3.9)
 
 [プロジェクトサイト](https://lucky-goals.github.io/goals-iterm-skill/)
 [English](README.md) | [简体中文](README.zh-CN.md) | [繁體中文](README.zh-TW.md) | [日本語](README.ja.md)
@@ -17,10 +17,10 @@ Skill バージョン: [v0.3.8](https://github.com/lucky-goals/goals-iterm-skill
 
 1. 端末を実行する Mac に iTerm2 をインストールして起動し、**Settings → General → Magic → Python API** を有効にします。認可ダイアログが表示されたら接続を許可します。
 2. 調整役のクライアントに goals-iterm-mcp をローカル stdio サーバーとして設定します。クライアントはその Mac にアクセスできる必要があります。クラウドだけで動くチャットからローカル iTerm2 を直接操作することはできません。
-3. iTerm2 に Claude Code、Codex、Cursor Agent、Kiro CLI、DSH（`dsh` / `dsh-tui`）などの対象 CLI をインストールし、認証を済ませます。新しいタブでも正常に起動することを確認し（`dsh headless` では既定プロファイルで対話式認証プラグインが無効なため、`DEEPSEEK_API_KEY` 等が有効か確認してください）、認証情報をプロンプトに含めないでください。
+3. iTerm2 に Claude Code、Codex、Cursor Agent、Kiro CLI、Antigravity CLI（`agy`）、DSH（`dsh` / `dsh-tui`）などの対象 CLI をインストールし、認証を済ませます。新しいタブでも正常に起動することを確認し（`dsh headless` では既定プロファイルで対話式認証プラグインが無効なため、`DEEPSEEK_API_KEY` 等が有効か確認してください）、認証情報をプロンプトに含めないでください。
 4. MCP のツール検出と読み取り専用の `list_sessions` 呼び出しを確認してから、この skill をインストールします。作業の実行には入力用ツールが必要です。`--read-only` サーバーでは監視のみ可能です。
 
-詳しい手順とバージョン更新は [MCP インストールガイド](https://github.com/lucky-goals/goals-iterm-mcp/blob/main/README.ja.md)を参照してください。以下はガイドに記載された `0.2.5` を固定して使う例であり、将来のバージョンが非互換という意味ではありません。
+詳しい手順とバージョン更新は [MCP インストールガイド](https://github.com/lucky-goals/goals-iterm-mcp/blob/main/README.ja.md)を参照してください。以下はガイドに記載された `0.2.6` を固定して使う例であり、将来のバージョンが非互換という意味ではありません。
 
 ```text
 この Mac 上で [対象クライアント] に goals-iterm-mcp を導入してください。
@@ -29,11 +29,11 @@ Skill バージョン: [v0.3.8](https://github.com/lucky-goals/goals-iterm-skill
 1. プロジェクトのインストールガイドを読み、macOS、iTerm2、uv/uvx を確認してください。
    uv がなければ、uv の公式手順に従ってインストールしてください。
 2. Python 3.12 でパッケージの起動を確認してください：
-   uvx --python 3.12 goals-iterm-mcp@0.2.5 --help
+   uvx --python 3.12 goals-iterm-mcp@0.2.6 --help
 3. クライアントの既存 MCP 設定をバックアップし、iterm という名前のローカル stdio
    サーバーを追加または更新してください。無関係な設定は保持し、重複を避けてください：
    command：この Mac の uvx の絶対パス
-   args：["--python", "3.12", "goals-iterm-mcp@0.2.5", "serve"]
+   args：["--python", "3.12", "goals-iterm-mcp@0.2.6", "serve"]
    対象クライアントが対応する設定形式と配置先を使用してください。
 4. 必要に応じて iTerm2 Python API の有効化と認可ダイアログの操作を案内してください。
    対応する方法で MCP を再読み込みし、手動で再起動が必要なら手順を示してください。
@@ -102,11 +102,11 @@ goals-iterm-skill を [対象クライアント] にインストールしてく�
 
 ## 前提条件と手動インストール
 
-リポジトリのルートが skill パッケージです。宿主クライアントの対応する方法で、ディレクトリ全体を `goals-iterm-skill` としてインストールしてください。相対参照を維持するため、`SKILL.md`、`references/`、`agents/`、`scripts/` を一緒に配置します。`scripts/` にはローカルセッションレジストリで使う標準ライブラリの補助スクリプトが含まれます。配置先と再読み込み方法は、対象クライアントのドキュメントおよび既存設定に従ってください。
+リポジトリのルートが skill パッケージです。宿主クライアントの対応する方法で、ディレクトリ全体を `goals-iterm-skill` としてインストールしてください。相対参照を維持するため、`SKILL.md`、`references/`、`agents/`、`scripts/` を一緒に配置します。`scripts/` にはローカルセッションレジストリで使う標準ライブラリの補助スクリプトが含まれます。配置先と再読み込み方法は、対象クライアントのドキュメントおよび既存設定に従ってください（Antigravity では `~/.gemini/config/skills/goals-iterm-skill/` または `~/.agents/skills/goals-iterm-skill/` へ配置し、`~/.gemini/config/mcp_config.json` または `agy mcp add` で `goals-iterm-mcp` を設定します）。
 
 この skill は MCP のインストールや独立したバックグラウンドサービスを提供しません。宿主で goals-iterm-mcp に接続し、iTerm2 Python API を有効にして、対象端末で CLI と認証を準備してください。セッション一覧、画面/履歴の読み取り、テキスト/キー送信のツールが必要です。新しい端末の作成には対応する作成ツールも必要です。
 
-現在の実行中に行うインラインのポーリング監視が既定です。実際に割り込み可能な host sleep を使い、指示送信後は 10〜15 秒、その後は確認の間隔を 30〜60 秒にします（1 回の sleep は 60 秒以下）。1 つの複数セッション用ループですべての期限到来/実行可能なセッションを確認し、次の確認時刻が最も近いものを 1 回待ちます。既定ではバックグラウンド monitor を開始しません。現在の実行後も監視を続けるには、ユーザーの明示的な依頼と、実際の宿主 scheduler/wakeup handle の確認が必要です。
+現在の実行中に行うインラインのポーリング監視が既定です。実際に割り込み可能な host sleep（Antigravity のように shell `sleep` を禁止しネイティブのワンショット wakeup タイマー `schedule` を提供する宿主では、そのタイマーを使用し `schedule_handle` を記録・解除します）を使い、指示送信後は 10〜15 秒、その後は確認の間隔を 30〜60 秒にします（1 回の待機は 60 秒以下）。1 つの複数セッション用ループですべての期限到来/実行可能なセッションを確認し、次の確認時刻が最も近いものを 1 回待ちます。既定ではバックグラウンド monitor を開始しません。現在の実行後も監視を続けるには、ユーザーの明示的な依頼と、実際の宿主 scheduler/wakeup handle の確認が必要です。
 
 ### 短い指示と決定ファイル
 
@@ -175,7 +175,7 @@ iTerm MCP 経由で端末内の Coding CLI に継続して指示し、以下の�
 完了条件を満たすまで進めてください。
 
 プロジェクトディレクトリ：[絶対パス]
-実行する CLI：[Claude Code / Codex CLI / Cursor Agent / Kiro CLI / dsh-tui / dsh]
+実行する CLI：[Claude Code / Codex CLI / Cursor Agent / Kiro CLI / Antigravity CLI (agy) / dsh-tui / dsh]
 対象セッション：[既存のニックネームまたは ID。なければ専用セッションを作成]
 
 タスクの目標：
@@ -233,7 +233,7 @@ iTerm MCP 経由で端末内の Coding CLI に継続して指示し、以下の�
 
 ## 保守と検証
 
-入口は [SKILL.md](SKILL.md) です。実行境界は [orchestrator.md](references/orchestrator.md)、ツールの仕様は [iterm-tools.md](references/iterm-tools.md)、各 CLI の起動・モデル/思考強度/`bypass` マッピング・継続・終了ガイドは [coding-clis.md](references/coding-clis.md)（`Claude Code`、`Codex`、`Cursor Agent`、`Kiro CLI`、`dsh` / `dsh-tui` に対応）、監視、復旧、動作検証シナリオは [monitoring.md](references/monitoring.md)、クリーンアップの復旧詳細は [closing-and-recovery.md](references/closing-and-recovery.md) を参照してください。スキルの指示ファイルは英語で統一し、多言語 README は維持しています。ツールの取り決めは cc-iterm-mcp の `src/goals_iterm_mcp/direct.py` に基づいていますが、実行時はインストール済みツールの schema を優先します。
+入口は [SKILL.md](SKILL.md) です。実行境界は [orchestrator.md](references/orchestrator.md)、ツールの仕様は [iterm-tools.md](references/iterm-tools.md)、各 CLI の起動・モデル/思考強度/`bypass` マッピング・継続・終了ガイドは [coding-clis.md](references/coding-clis.md)（`Claude Code`、`Codex`、`Cursor Agent`、`Kiro CLI`、`Antigravity CLI (agy)`、`dsh` / `dsh-tui` に対応）、監視、復旧、動作検証シナリオは [monitoring.md](references/monitoring.md)、クリーンアップの復旧詳細は [closing-and-recovery.md](references/closing-and-recovery.md) を参照してください。スキルの指示ファイルは英語で統一し、多言語 README は維持しています。ツールの取り決めは cc-iterm-mcp の `src/goals_iterm_mcp/direct.py` に基づいていますが、実行時はインストール済みツールの schema を優先します。
 
 変更後は skill の frontmatter と相対リンクを検証し、監視プロトコル末尾のシナリオを確認してください。実際の CLI 検証には専用のテストセッションを使い、指示の送信、判断、復旧、監視の終了処理を確認します。静的検証だけでは、バックグラウンドのスケジューリングや実際の CLI 連携が動作することは保証されません。
 
