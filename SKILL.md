@@ -2,7 +2,7 @@
 name: goals-iterm-skill
 description: Coordinate one or more Coding CLIs such as Claude Code, Codex, Cursor Agent, Kiro, Antigravity CLI (agy), and dsh / dsh-tui in iTerm2 through goals-iterm-mcp, decomposing independent workstreams in parallel when conflict-free, continuously monitoring and advancing tasks, verifying results, and maintaining a timestamped Markdown audit trail with interaction rounds. Use to delegate, parallelize, take over, or resume CLI work, reclaim task-owned terminals after acceptance, and close, clean up, or restore sessions on request. Not for ordinary terminal queries or installing MCP alone.
 metadata:
-  version: "0.3.9"
+  version: "0.3.10"
 ---
 
 # Goals iTerm Skill

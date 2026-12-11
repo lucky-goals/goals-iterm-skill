@@ -913,6 +913,88 @@ else:
         self.assertTrue(settled_report["settled"])
         self.assertEqual(settled_report["counts"]["schedule"]["scheduled"], 0)
 
+    def test_kiro_v3_sess_id_and_claude_wrapper_resume_lifecycle(self) -> None:
+        kiro_sess_id = "sess_12345678-1234-4234-8234-1234567890ab"
+        kiro_rec = self.register(
+            session_id="S-KIRO",
+            nickname="peach",
+            cli="kiro",
+            chat_uuid=kiro_sess_id,
+            identity_source="kiro_session_lease",
+            recovery_status="ready",
+            resume={
+                "executable": "kiro-cli",
+                "argv": ["chat", "--resume-id", kiro_sess_id],
+            },
+        )
+        self.assertEqual(kiro_rec["chat_uuid"], kiro_sess_id)
+        self.assertEqual(kiro_rec["identity_source"], "kiro_session_lease")
+        self.assertEqual(
+            kiro_rec["resume"],
+            {"executable": "kiro-cli", "argv": ["chat", "--resume-id", kiro_sess_id]},
+        )
+
+        # Wrapper launch: canonical cli="claude" + cli_wrapper="ccds" lets later MCP
+        # chat_uuid/resume updates stay in generation 1 without a spurious reset.
+        claude_uuid = "0979fbc5-9378-4a0e-b69b-52404425b5da"
+        wrapper_rec = self.register(
+            session_id="S-CCDS",
+            nickname="meadow",
+            cli="claude",
+            cli_wrapper="ccds",
+        )
+        self.assertEqual(wrapper_rec["generation"], 1)
+        self.assertEqual(wrapper_rec["cli_wrapper"], "ccds")
+
+        bound = registry.update_record(
+            "S-CCDS",
+            "C1",
+            wrapper_rec["generation"],
+            wrapper_rec["revision"],
+            {
+                "cli": "claude",
+                "chat_uuid": claude_uuid,
+                "identity_source": "process_open_file",
+                "recovery_status": "ready",
+                "resume": {"executable": "ccds", "argv": ["--resume", claude_uuid]},
+            },
+            path=self.state,
+        )
+        self.assertEqual(bound["generation"], 1)
+        self.assertEqual(bound["cli_wrapper"], "ccds")
+        self.assertEqual(
+            bound["resume"],
+            {"executable": "ccds", "argv": ["--resume", claude_uuid]},
+        )
+
+        # Falling back to a different wrapper or CLI advances generation and clears stale chat/resume.
+        fallback = registry.update_record(
+            "S-CCDS",
+            "C1",
+            bound["generation"],
+            bound["revision"],
+            {"cli": "claude", "cli_wrapper": "ccgw"},
+            path=self.state,
+        )
+        self.assertEqual(fallback["generation"], 2)
+        self.assertEqual(fallback["cli_wrapper"], "ccgw")
+        self.assertNotIn("chat_uuid", fallback)
+        self.assertNotIn("resume", fallback)
+
+        # Invalid cli_wrapper and resume payloads fail validation cleanly.
+        for bad_wrapper in ("", "   ", "ccds --model foo", "ccds\n"):
+            with self.assertRaisesRegex(registry.RegistryError, "cli_wrapper"):
+                self.register(session_id="S-BAD-W", nickname="cedar", cli_wrapper=bad_wrapper)
+        for bad_resume in (
+            "ccds --resume 123",
+            {"executable": "ccds"},
+            {"executable": "", "argv": []},
+            {"executable": "ccds", "argv": ["--resume\nbad"]},
+            {"executable": "ccds", "argv": [], "extra": 1},
+        ):
+            with self.assertRaisesRegex(registry.RegistryError, "resume"):
+                self.register(session_id="S-BAD-R", nickname="cedar", resume=bad_resume)  # type: ignore[arg-type]
+
 
 if __name__ == "__main__":  # pragma: no cover
     unittest.main()

@@ -133,6 +133,7 @@ TOPOLOGY_IDENTITY_FIELDS = frozenset(
 RUNTIME_BINDING_FIELDS = frozenset(
     {
         "cli",
+        "cli_wrapper",
         "chat_uuid",
         "identity_source",
         "process_identity",
@@ -155,9 +156,11 @@ OPTIONAL_FIELDS = frozenset(
         "session_epoch",
         "broker_epoch",
         "cli",
+        "cli_wrapper",
         "chat_uuid",
         "identity_source",
         "process_identity",
+        "resume",
         "owned_container",
         "evidence",
         "monitor_status",
@@ -190,9 +193,11 @@ RESET_ON_NEW_GENERATION = (
     "monitor_mode",
     "remaining_work",
     "unresolved_decisions",
+    "cli_wrapper",
     "chat_uuid",
     "identity_source",
     "process_identity",
+    "resume",
     "owned_container",
     "evidence",
 )
@@ -377,6 +382,35 @@ def _validate_record(record: Mapping[str, Any]) -> dict[str, Any]:
         _require_nonempty_string(result["cleanup_authorization"], "cleanup_authorization")
     if "nickname" in result and result["nickname"] is not None:
         result["nickname"] = _validate_nickname(result["nickname"], created=(result["origin"] == "created"))
+    if "cli_wrapper" in result and result["cli_wrapper"] is not None:
+        raw_wrapper = result["cli_wrapper"]
+        if not isinstance(raw_wrapper, str):
+            _fail("cli_wrapper must be a non-empty string or null")
+        if any(unicodedata.category(char).startswith("C") for char in raw_wrapper):
+            _fail("cli_wrapper must not contain control characters")
+        wrapper = raw_wrapper.strip()
+        if not wrapper or len(wrapper) > MAX_EXPLICIT_NAME_LENGTH:
+            _fail(f"cli_wrapper must be 1..{MAX_EXPLICIT_NAME_LENGTH} non-whitespace characters")
+        if any(char.isspace() for char in wrapper):
+            _fail("cli_wrapper must be a single command/alias token without whitespace")
+        result["cli_wrapper"] = wrapper
+    if "resume" in result and result["resume"] is not None:
+        resume_spec = result["resume"]
+        if not isinstance(resume_spec, dict):
+            _fail("resume must be a JSON object or null")
+        unknown_resume_fields = set(resume_spec) - {"executable", "argv"}
+        if unknown_resume_fields or "executable" not in resume_spec or "argv" not in resume_spec:
+            _fail("resume must contain exactly executable and argv")
+        exe = resume_spec["executable"]
+        argv_val = resume_spec["argv"]
+        if not isinstance(exe, str) or not exe.strip() or any(unicodedata.category(c).startswith("C") for c in exe):
+            _fail("resume.executable must be a non-empty string without control characters")
+        if not isinstance(argv_val, list) or not all(
+            isinstance(arg, str) and "\x00" not in arg and "\r" not in arg and "\n" not in arg
+            for arg in argv_val
+        ):
+            _fail("resume.argv must be a list of single-line strings")
+        result["resume"] = {"executable": exe.strip(), "argv": list(argv_val)}
     for field in ("window_id", "tab_id", "session_epoch", "broker_epoch", "cli", "chat_uuid", "identity_source"):
         if field in result and result[field] is not None:
             if isinstance(result[field], bool) or not isinstance(result[field], (str, int, float)):
@@ -960,6 +994,8 @@ def _parser() -> argparse.ArgumentParser:
             " monitor_mode=inline|background|none|unknown; only schedule_handle determines schedule_status."
             " origin=created requires an explicit non-empty nickname (see pick-nickname and references/nicknames.md)."
             " owned_container may contain only non-empty-string-or-null tab_id, window_id, basis."
+            " cli_wrapper records an optional shell wrapper/alias token (e.g. ccds) alongside canonical cli."
+            " resume records an optional {executable, argv} restoration spec."
             " unresolved_decisions is an optional list of pending D IDs, cleared once resolved."
             " cleanup_authorization is an assertion only; retain->auto_owned requires a new value in that patch."
         ),
