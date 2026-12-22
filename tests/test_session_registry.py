@@ -995,6 +995,59 @@ else:
             with self.assertRaisesRegex(registry.RegistryError, "resume"):
                 self.register(session_id="S-BAD-R", nickname="cedar", resume=bad_resume)  # type: ignore[arg-type]
 
+    def test_grok_session_identity_resume_and_cli_fallback_lifecycle(self) -> None:
+        grok_uuid = "01950a2c-7b4d-7e20-8a11-1234567890ab"
+        cursor_uuid = "22222222-2222-4222-8222-222222222222"
+        created = self.register(
+            session_id="S-GROK",
+            nickname="comet",
+            cli="grok",
+            chat_uuid=grok_uuid,
+            identity_source="process_open_file",
+            recovery_status="ready",
+            resume={
+                "executable": "grok",
+                "argv": ["--resume", grok_uuid],
+            },
+            evidence={"cwd": "/tmp/grok-project"},
+        )
+        self.assertEqual(created["cli"], "grok")
+        self.assertEqual(created["chat_uuid"], grok_uuid)
+        self.assertEqual(
+            created["resume"],
+            {"executable": "grok", "argv": ["--resume", grok_uuid]},
+        )
+
+        # Fallback from grok to cursor in the same pane must advance generation and clear stale chat/resume.
+        switched = registry.update_record(
+            "S-GROK",
+            "C1",
+            created["generation"],
+            created["revision"],
+            {"cli": "cursor"},
+            path=self.state,
+        )
+        self.assertEqual(switched["generation"], 2)
+        self.assertEqual(switched["cli"], "cursor")
+        self.assertNotIn("chat_uuid", switched)
+        self.assertNotIn("resume", switched)
+
+        rebound = registry.update_record(
+            "S-GROK",
+            "C1",
+            switched["generation"],
+            switched["revision"],
+            {
+                "chat_uuid": cursor_uuid,
+                "identity_source": "cursor_pid_log",
+                "recovery_status": "ready",
+                "resume": {"executable": "cursor-agent", "argv": ["--resume", cursor_uuid]},
+            },
+            path=self.state,
+        )
+        self.assertEqual(rebound["generation"], 2)
+        self.assertEqual(rebound["chat_uuid"], cursor_uuid)
+
 
 if __name__ == "__main__":  # pragma: no cover
     unittest.main()
